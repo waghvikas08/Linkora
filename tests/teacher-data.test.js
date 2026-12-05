@@ -147,6 +147,10 @@ test("classes list returns only assigned classes with computed counters", async 
   assert.equal(c.projectCount, 2);
   assert.equal(c.teamCount, 1);
   assert.equal(c.unassigned, 2);
+  /* class-wise comparison field: p1 has task data (→ a real %), p2 has none
+     (excluded from the average — never inflated) */
+  assert.equal(typeof c.avgCompletion, "number");
+  assert.ok(c.avgCompletion >= 0 && c.avgCompletion <= 100);
 });
 
 test("class detail for an UNASSIGNED class is rejected with 403", async () => {
@@ -198,4 +202,27 @@ test("student detail for an out-of-scope student is rejected", async () => {
   await studentsApi(mkReq("GET", { headers: sessionCookie(), query: { id: "u7" } }), res);
   assert.equal(res.statusCode, 403);
   assert.equal(json(res).error, "student_not_assigned");
+});
+
+test("progress endpoint exposes teams and honours the team filter", async () => {
+  const progressApi = require("../api/teacher/progress");
+  const all = mkRes();
+  await progressApi(mkReq("GET", { headers: sessionCookie() }), all);
+  assert.equal(all.statusCode, 200);
+  const d = json(all);
+  assert.equal(d.rows.length, 2, "both in-scope projects listed");
+  assert.equal(d.teams.length, 2, "team options for the filter");
+  /* p1 has tasks → real %; p2 has none → null (never inflated) */
+  const p1 = d.rows.find(r => r.projectId === "p1");
+  const p2 = d.rows.find(r => r.projectId === "p2");
+  assert.equal(typeof p1.completionPct, "number");
+  assert.equal(p2.completionPct, null);
+  assert.ok(d.totals.avgCompletion !== null, "average uses only projects with data");
+
+  const one = mkRes();
+  await progressApi(mkReq("GET", { headers: sessionCookie(), query: { team: "t_p1" } }), one);
+  assert.equal(one.statusCode, 200);
+  const d2 = json(one);
+  assert.equal(d2.rows.length, 1, "team filter narrows to one project");
+  assert.equal(d2.rows[0].projectId, "p1");
 });
