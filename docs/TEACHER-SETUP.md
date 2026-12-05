@@ -170,6 +170,8 @@ Run every case. The portal is **not** considered complete until all pass.
       `select count(*) from students where class_id in ('TY-CSE-A','TY-CSE-B');` etc.)
 - [ ] Every sidebar section opens and shows real data or a proper empty state
 - [ ] My Classes → click a class → detail opens; class switcher lists only assigned classes
+- [ ] With ≥2 assigned classes → **Class-wise comparison** table appears with real
+      numbers (avg completion counts only projects that have task data, else "No data")
 - [ ] Student Directory → search by name ✅ by PRN ✅ filter by class/status/skill ✅
 - [ ] Student detail shows profile, projects, team, responsibilities
 - [ ] Project Monitoring → filters work; project detail shows roles, members, milestones, tasks
@@ -178,6 +180,8 @@ Run every case. The portal is **not** considered complete until all pass.
 - [ ] **Alert Class Coordinator** → select students + reason → success message →
       alert appears in Admin Portal → acknowledge → teacher sees the response
 - [ ] Progress Tracking → projects without tasks show *"No progress data available"*
+- [ ] Progress Tracking → **team filter** narrows the list; class/project/team dropdowns
+      populate with real options as soon as data loads (not only after a re-filter)
 - [ ] Reports → each report type loads; **Download CSV** downloads a real file;
       **Download PDF** opens print → Save as PDF
 - [ ] Notifications → generated from real events; mark read / mark all work; bell badge counts

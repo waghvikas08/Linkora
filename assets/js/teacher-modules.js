@@ -49,6 +49,20 @@
   }
   function bind(el, id, fn) { var n = document.getElementById(id); if (n) n.addEventListener("change", fn); }
   function debounce(fn, ms) { var t; return function () { clearTimeout(t); t = setTimeout(fn, ms || 300); }; }
+  /* Repopulate a filter <select> once its options are known (options come from
+     the first fetch, after the bar was already rendered). Keeps current value. */
+  function fillSel(id, label, opts, val) {
+    var s = document.getElementById(id);
+    if (!s) return;
+    var cur = val !== undefined && val !== null ? String(val) : String(s.value || "");
+    s.innerHTML = '<option value="">' + TA.esc(label) + "</option>" +
+      (opts || []).map(function (o) {
+        var v = typeof o === "string" ? o : o.v, t = typeof o === "string" ? o : o.t;
+        return '<option value="' + TA.esc(v) + '">' + TA.esc(t) + "</option>";
+      }).join("");
+    s.value = cur;
+    if (s.value !== cur) s.value = ""; // stale selection → reset to placeholder
+  }
 
   /* ============================================================
      MODULE 3 — STUDENT DIRECTORY
@@ -145,6 +159,8 @@
 
       TA.api("/api/teacher/students?" + qs.join("&")).then(function (d) {
         r._classes = d.classes; r._skills = d.skillOptions;
+        fillSel("s-class", "All classes", (d.classes || []).map(function (c) { return { v: c.id, t: c.name }; }), st.class);
+        fillSel("s-skill", "Any skill", d.skillOptions || [], st.skill);
         var body = document.getElementById("s-body");
         if (!body) return;
         document.getElementById("s-count").textContent = d.total + " student" + (d.total === 1 ? "" : "s");
@@ -296,6 +312,8 @@
 
       TA.api("/api/teacher/projects?" + qs.join("&")).then(function (d) {
         r._domains = d.domains; r._classes = d.classes;
+        fillSel("p-class", "All classes", (d.classes || []).map(function (c) { return { v: c.id, t: c.name }; }), st.class);
+        fillSel("p-domain", "All domains", d.domains || [], st.domain);
         var body = document.getElementById("p-body");
         if (!body) return;
         if (!d.projects.length) {
@@ -540,6 +558,9 @@
       ]).then(function (res) {
         var d = res[0], a = res[1];
         r._classes = d.classes; r._skills = d.skillOptions; r._interests = d.interestOptions;
+        fillSel("u-class", "All classes", (d.classes || []).map(function (c) { return { v: c.id, t: c.name }; }), st.class);
+        fillSel("u-skill", "Any skill", d.skillOptions || [], st.skill);
+        fillSel("u-interest", "Any interest", d.interestOptions || [], st.interest);
         var body = document.getElementById("u-body");
         if (!body) return;
 
@@ -676,24 +697,30 @@
      MODULE 7 — PROGRESS TRACKING
      ============================================================ */
   TVIEWS.progress = function (el, r, S) {
-    var st = { class: r.query.class || "", status: r.query.status || "", project: r.query.project || "" };
+    var st = { class: r.query.class || "", status: r.query.status || "", project: r.query.project || "",
+      team: r.query.team || "" };
     function load() {
       var qs = [];
       if (st.class) qs.push("class=" + encodeURIComponent(st.class));
       if (st.status) qs.push("status=" + encodeURIComponent(st.status));
       if (st.project) qs.push("project=" + encodeURIComponent(st.project));
+      if (st.team) qs.push("team=" + encodeURIComponent(st.team));
       el.innerHTML = head("Teacher Portal / Progress Tracking", "Progress Tracking",
         "Completion calculated strictly from recorded tasks and milestones.") +
         filterBar([
           sel("pr-class", "All classes", (r._classes || []).map(function (c) { return { v: c.id, t: c.name }; }), st.class),
           sel("pr-status", "Any status", [{ v: "completed", t: "Completed" }, { v: "in_progress", t: "In progress" },
             { v: "not_started", t: "No task data" }, { v: "overdue", t: "Overdue" }], st.status),
-          sel("pr-project", "All projects", (r._projects || []).map(function (p) { return { v: p.projectId, t: p.title }; }), st.project)
+          sel("pr-project", "All projects", (r._projects || []).map(function (p) { return { v: p.projectId, t: p.title }; }), st.project),
+          sel("pr-team", "Any team", (r._teams || []).map(function (t) { return { v: t.teamId, t: t.name }; }), st.team)
         ]) +
         '<div id="pr-sum"></div><div id="pr-body">' + TA.skeleton(5) + "</div>";
 
       TA.api("/api/teacher/progress?" + qs.join("&")).then(function (d) {
-        r._classes = d.classes; r._projects = d.rows;
+        r._classes = d.classes; r._projects = d.rows; r._teams = d.teams;
+        fillSel("pr-class", "All classes", (d.classes || []).map(function (c) { return { v: c.id, t: c.name }; }), st.class);
+        fillSel("pr-project", "All projects", (d.rows || []).map(function (p) { return { v: p.projectId, t: p.title }; }), st.project);
+        fillSel("pr-team", "Any team", (d.teams || []).map(function (t) { return { v: t.teamId, t: t.name }; }), st.team);
         var sum = document.getElementById("pr-sum"), body = document.getElementById("pr-body");
         if (!body) return;
         sum.innerHTML = '<div class="t-stats" style="grid-template-columns:repeat(4,1fr)">' +
@@ -734,6 +761,7 @@
       bind(el, "pr-class", function () { st.class = this.value; load(); });
       bind(el, "pr-status", function () { st.status = this.value; load(); });
       bind(el, "pr-project", function () { st.project = this.value; load(); });
+      bind(el, "pr-team", function () { st.team = this.value; load(); });
     }
     function stat(n, k, cls) { return '<div class="t-stat ' + cls + '" style="cursor:default"><div class="n">' + n + '</div><div class="k">' + k + "</div></div>"; }
     function mini(k, v) { return '<span><span class="muted">' + k + ": </span><b>" + v + "</b></span>"; }

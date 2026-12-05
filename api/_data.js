@@ -76,10 +76,16 @@ async function loadClasses(env, classIds) {
 /* Per-class counters, computed from real records only. */
 function classSummaries(scope, classRows) {
   const joined = scope.globalMemberIds || new Set();
+  const today = todayISO();
   return classRows.map(c => {
     const students = scope.students.filter(s => s.class_id === c.id);
     const owned = scope.projects.filter(p =>
       ((scope.allStudentsById[p.owner] || {}).class_id === c.id));
+    /* average completion across this class's projects that HAVE task data
+       (projects without tasks are excluded — never inflated, null if none) */
+    const pcts = owned
+      .map(p => progressOf(scope, p.id, today).completionPct)
+      .filter(v => v !== null && v !== undefined);
     return Object.assign({}, c, {
       studentCount: students.length,
       projectCount: owned.length,
@@ -87,7 +93,10 @@ function classSummaries(scope, classRows) {
       completedProjects: owned.filter(p => p.status === "completed").length,
       teamCount: owned.filter(p => (p.members || []).length >= 2).length,
       incompleteTeams: owned.filter(p => (p.members || []).length < (p.size || 0)).length,
-      unassigned: students.filter(s => !joined.has(s.id)).length
+      unassigned: students.filter(s => !joined.has(s.id)).length,
+      avgCompletion: pcts.length
+        ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length)
+        : null
     });
   });
 }

@@ -268,7 +268,27 @@
                   "<div><b>" + c.teamCount + "</b><span>Teams</span></div>" +
                   "<div><b>" + c.unassigned + "</b><span>Unassigned</span></div>" +
                 "</div></a>";
-            }).join("") + "</div>");
+            }).join("") + "</div>" +
+            /* spec 7C — class-wise comparison (assigned classes only, ≥2 classes) */
+            (d.classes.length > 1
+              ? '<div class="t-sec" style="margin-top:1rem"><h3>Class-wise comparison</h3>' +
+                '<p class="small muted" style="margin:.2rem 0 .8rem">Team formation, projects, unassigned students and completion across the classes assigned to you.</p>' +
+                '<div class="t-tablewrap"><table class="table"><tr>' +
+                  "<th>Class</th><th>Students</th><th>Formed teams</th><th>Incomplete teams</th>" +
+                  "<th>Active projects</th><th>Unassigned</th><th>Avg completion</th></tr>" +
+                  d.classes.map(function (c) {
+                    return "<tr><td><b>" + TA.esc(c.name) + "</b></td>" +
+                      "<td>" + c.studentCount + "</td>" +
+                      "<td>" + c.teamCount + "</td>" +
+                      "<td>" + c.incompleteTeams + "</td>" +
+                      "<td>" + c.activeProjects + "</td>" +
+                      "<td>" + (c.unassigned
+                        ? '<span style="color:var(--warn)">' + c.unassigned + "</span>" : "0") + "</td>" +
+                      "<td>" + (c.avgCompletion === null || c.avgCompletion === undefined
+                        ? '<span class="muted">No data</span>' : c.avgCompletion + "%") + "</td></tr>";
+                  }).join("") +
+                "</table></div></div>"
+              : ""));
     });
   };
 
